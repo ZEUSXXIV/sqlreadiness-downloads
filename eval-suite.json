@@ -1,0 +1,192 @@
+{
+  "schemaVersion": "1.0",
+  "description": "Demo / internal-regression eval suite for the classic Northwind sample database (SQL Server). Ships with the product for sales demos and CI regression testing. 25 human-verified NL -> gold-SQL pairs across capability tags. Gold SQL uses literal date ranges (Northwind data spans 1996-07 to 1998-05) rather than GETDATE()-relative windows, so results are deterministic.",
+  "database": { "engine": "sqlserver", "databaseName": "Northwind" },
+  "questions": [
+    {
+      "id": "q01",
+      "naturalLanguage": "List the company name and city of all customers based in Germany.",
+      "goldSql": "SELECT CompanyName, City FROM Customers WHERE Country = 'Germany'",
+      "ordered": false,
+      "tags": ["single-table", "filter"]
+    },
+    {
+      "id": "q02",
+      "naturalLanguage": "Show the names of all products that have been discontinued.",
+      "goldSql": "SELECT ProductName FROM Products WHERE Discontinued = 1",
+      "ordered": false,
+      "tags": ["single-table", "filter"]
+    },
+    {
+      "id": "q03",
+      "naturalLanguage": "What are the 5 most expensive products, from most to least expensive?",
+      "goldSql": "SELECT TOP 5 ProductName, UnitPrice FROM Products ORDER BY UnitPrice DESC",
+      "ordered": true,
+      "expectedRowCount": 5,
+      "tags": ["single-table", "top-n", "ordered"]
+    },
+    {
+      "id": "q04",
+      "naturalLanguage": "How many customers are there in each country?",
+      "goldSql": "SELECT Country, COUNT(*) AS CustomerCount FROM Customers GROUP BY Country",
+      "ordered": false,
+      "tags": ["aggregation", "group-by"]
+    },
+    {
+      "id": "q05",
+      "naturalLanguage": "List each product name along with the name of its category.",
+      "goldSql": "SELECT p.ProductName, c.CategoryName FROM Products p JOIN Categories c ON p.CategoryID = c.CategoryID",
+      "ordered": false,
+      "tags": ["join"]
+    },
+    {
+      "id": "q06",
+      "naturalLanguage": "Which products are supplied by suppliers located in Japan?",
+      "goldSql": "SELECT p.ProductName FROM Products p JOIN Suppliers s ON p.SupplierID = s.SupplierID WHERE s.Country = 'Japan'",
+      "ordered": false,
+      "tags": ["join", "filter"]
+    },
+    {
+      "id": "q07",
+      "naturalLanguage": "What is the total revenue per product category? Revenue is unit price times quantity, less discount.",
+      "goldSql": "SELECT c.CategoryName, SUM(od.UnitPrice * od.Quantity * (1 - od.Discount)) AS Revenue FROM [Order Details] od JOIN Products p ON od.ProductID = p.ProductID JOIN Categories c ON p.CategoryID = c.CategoryID GROUP BY c.CategoryName",
+      "ordered": false,
+      "floatTolerance": 0.01,
+      "tags": ["aggregation", "join", "revenue", "group-by"]
+    },
+    {
+      "id": "q08",
+      "naturalLanguage": "How many orders were placed in 1997?",
+      "goldSql": "SELECT COUNT(*) AS OrderCount FROM Orders WHERE OrderDate >= '1997-01-01' AND OrderDate < '1998-01-01'",
+      "ordered": false,
+      "tags": ["date-filter", "aggregation"]
+    },
+    {
+      "id": "q09",
+      "naturalLanguage": "Who were the top 5 customers by total order value, highest first?",
+      "goldSql": "SELECT TOP 5 c.CompanyName, SUM(od.UnitPrice * od.Quantity * (1 - od.Discount)) AS TotalValue FROM Customers c JOIN Orders o ON c.CustomerID = o.CustomerID JOIN [Order Details] od ON o.OrderID = od.OrderID GROUP BY c.CompanyName ORDER BY TotalValue DESC",
+      "ordered": true,
+      "expectedRowCount": 5,
+      "floatTolerance": 0.01,
+      "tags": ["top-n", "aggregation", "join", "ordered", "revenue"]
+    },
+    {
+      "id": "q10",
+      "naturalLanguage": "List each employee and the name of their manager.",
+      "goldSql": "SELECT e.FirstName + ' ' + e.LastName AS Employee, m.FirstName + ' ' + m.LastName AS Manager FROM Employees e LEFT JOIN Employees m ON e.ReportsTo = m.EmployeeID",
+      "ordered": false,
+      "tags": ["join", "self-join", "left-join"]
+    },
+    {
+      "id": "q11",
+      "naturalLanguage": "Which categories have more than 10 products, and how many?",
+      "goldSql": "SELECT c.CategoryName, COUNT(*) AS ProductCount FROM Products p JOIN Categories c ON p.CategoryID = c.CategoryID GROUP BY c.CategoryName HAVING COUNT(*) > 10",
+      "ordered": false,
+      "tags": ["aggregation", "having", "join", "group-by"]
+    },
+    {
+      "id": "q12",
+      "naturalLanguage": "Which products have a unit price above the average unit price of all products?",
+      "goldSql": "SELECT ProductName, UnitPrice FROM Products WHERE UnitPrice > (SELECT AVG(UnitPrice) FROM Products)",
+      "ordered": false,
+      "tags": ["subquery", "single-table"]
+    },
+    {
+      "id": "q13",
+      "naturalLanguage": "List the order IDs of all orders shipped by 'Speedy Express'.",
+      "goldSql": "SELECT o.OrderID FROM Orders o JOIN Shippers s ON o.ShipVia = s.ShipperID WHERE s.CompanyName = 'Speedy Express'",
+      "ordered": false,
+      "tags": ["join", "filter"]
+    },
+    {
+      "id": "q14",
+      "naturalLanguage": "How many different countries do we ship orders to?",
+      "goldSql": "SELECT COUNT(DISTINCT ShipCountry) AS CountryCount FROM Orders",
+      "ordered": false,
+      "tags": ["aggregation", "distinct"]
+    },
+    {
+      "id": "q15",
+      "naturalLanguage": "What is the average freight cost per shipping country?",
+      "goldSql": "SELECT ShipCountry, AVG(Freight) AS AvgFreight FROM Orders GROUP BY ShipCountry",
+      "ordered": false,
+      "floatTolerance": 0.01,
+      "tags": ["aggregation", "group-by"]
+    },
+    {
+      "id": "q16",
+      "naturalLanguage": "What are the top 10 best-selling products by total quantity sold, highest first?",
+      "goldSql": "SELECT TOP 10 p.ProductName, SUM(od.Quantity) AS TotalQty FROM [Order Details] od JOIN Products p ON od.ProductID = p.ProductID GROUP BY p.ProductName ORDER BY TotalQty DESC",
+      "ordered": true,
+      "expectedRowCount": 10,
+      "tags": ["top-n", "aggregation", "join", "ordered"]
+    },
+    {
+      "id": "q17",
+      "naturalLanguage": "Which employee handled the most orders?",
+      "goldSql": "SELECT TOP 1 e.FirstName + ' ' + e.LastName AS Employee, COUNT(*) AS OrderCount FROM Employees e JOIN Orders o ON e.EmployeeID = o.EmployeeID GROUP BY e.FirstName, e.LastName ORDER BY OrderCount DESC",
+      "ordered": true,
+      "expectedRowCount": 1,
+      "tags": ["top-n", "aggregation", "join"]
+    },
+    {
+      "id": "q18",
+      "naturalLanguage": "How many orders were placed between March and May 1998 (inclusive of March, up to end of May)?",
+      "goldSql": "SELECT COUNT(*) AS OrderCount FROM Orders WHERE OrderDate >= '1998-03-01' AND OrderDate < '1998-06-01'",
+      "ordered": false,
+      "tags": ["date-filter", "aggregation"]
+    },
+    {
+      "id": "q19",
+      "naturalLanguage": "Which orders have not been shipped yet? Return their order IDs.",
+      "goldSql": "SELECT OrderID FROM Orders WHERE ShippedDate IS NULL",
+      "ordered": false,
+      "tags": ["single-table", "filter", "null"]
+    },
+    {
+      "id": "q20",
+      "naturalLanguage": "List the distinct customer company names whose orders were handled by an employee based in the same country as the customer.",
+      "goldSql": "SELECT DISTINCT c.CompanyName FROM Customers c JOIN Orders o ON c.CustomerID = o.CustomerID JOIN Employees e ON o.EmployeeID = e.EmployeeID WHERE c.Country = e.Country",
+      "ordered": false,
+      "tags": ["join", "multi-join", "filter", "distinct"]
+    },
+    {
+      "id": "q21",
+      "naturalLanguage": "Which products have never been ordered?",
+      "goldSql": "SELECT p.ProductName FROM Products p WHERE NOT EXISTS (SELECT 1 FROM [Order Details] od WHERE od.ProductID = p.ProductID)",
+      "ordered": false,
+      "allowEmpty": true,
+      "tags": ["subquery", "anti-join"]
+    },
+    {
+      "id": "q22",
+      "naturalLanguage": "What were the total sales for each month of 1997? Group by month number.",
+      "goldSql": "SELECT MONTH(o.OrderDate) AS OrderMonth, SUM(od.UnitPrice * od.Quantity * (1 - od.Discount)) AS Sales FROM Orders o JOIN [Order Details] od ON o.OrderID = od.OrderID WHERE o.OrderDate >= '1997-01-01' AND o.OrderDate < '1998-01-01' GROUP BY MONTH(o.OrderDate)",
+      "ordered": false,
+      "floatTolerance": 0.01,
+      "tags": ["aggregation", "date-filter", "join", "group-by", "revenue"]
+    },
+    {
+      "id": "q23",
+      "naturalLanguage": "What is the total value of current inventory (units in stock times unit price) per category?",
+      "goldSql": "SELECT c.CategoryName, SUM(p.UnitsInStock * p.UnitPrice) AS InventoryValue FROM Products p JOIN Categories c ON p.CategoryID = c.CategoryID GROUP BY c.CategoryName",
+      "ordered": false,
+      "floatTolerance": 0.01,
+      "tags": ["aggregation", "join", "group-by"]
+    },
+    {
+      "id": "q24",
+      "naturalLanguage": "Which customers have never placed an order?",
+      "goldSql": "SELECT c.CompanyName FROM Customers c WHERE NOT EXISTS (SELECT 1 FROM Orders o WHERE o.CustomerID = c.CustomerID)",
+      "ordered": false,
+      "tags": ["subquery", "anti-join"]
+    },
+    {
+      "id": "q25",
+      "naturalLanguage": "What is the most expensive product in each category? Return the category, product name, and price.",
+      "goldSql": "SELECT c.CategoryName, p.ProductName, p.UnitPrice FROM Products p JOIN Categories c ON p.CategoryID = c.CategoryID WHERE p.UnitPrice = (SELECT MAX(p2.UnitPrice) FROM Products p2 WHERE p2.CategoryID = p.CategoryID)",
+      "ordered": false,
+      "tags": ["subquery", "correlated", "join"]
+    }
+  ]
+}
