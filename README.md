@@ -13,6 +13,12 @@ without a single row of your data leaving your network.
 [**Docs**](https://sql-readiness.netlify.app/docs) ·
 [**Download**](#download)
 
+<br>
+
+[![SQL Readiness in action: a wrong AI query, the readiness score, a scan, and the fix](media/sql-readiness-preview.gif)](media/sql-readiness.mp4)
+
+<sub>Preview at 2× speed · <a href="media/sql-readiness.mp4"><b>Watch the full 68-second video</b></a></sub>
+
 </div>
 
 ---
